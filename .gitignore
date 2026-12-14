@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+.next-check/
+out/
+
+# Environment variables (never commit secrets)
+.env
+.env*.local
+
+# CMS uploaded files (use persistent storage in production)
+storage/uploads/
+
+# TypeScript build cache
+*.tsbuildinfo
+next-env.d.ts
+
+# Logs & OS junk
+npm-debug.log*
+.DS_Store
+._*

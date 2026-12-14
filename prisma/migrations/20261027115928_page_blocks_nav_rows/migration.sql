@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE `MenuItem` ADD COLUMN `navRow` INTEGER NOT NULL DEFAULT 2;
+
+-- AlterTable
+ALTER TABLE `Page` ADD COLUMN `blocks` JSON NULL;

@@ -1,0 +1,168 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Design tokens (RGB triplets so Tailwind can apply opacity) ─── */
+:root {
+  --brand: 99 154 0; /* #639a00 */
+  --brand-dark: 79 123 0; /* #4f7b00 */
+  --brand-light: 239 245 226;
+  --ink: 59 59 59; /* #3b3b3b */
+  --ink-muted: 89 89 89; /* #595959 */
+  --ink-strong: 30 30 30; /* #1e1e1e */
+  --surface: 255 255 255;
+  --surface-gray: 244 244 244; /* #f4f4f4 */
+  --surface-canvas: 230 230 230; /* #e6e6e6 outer page background (TU Dortmund boxed layout) */
+  --surface-dark: 59 59 59;
+  --line: 216 216 216; /* #d8d8d8 */
+}
+
+/* High-contrast mode (header "Contrast" toggle) */
+html[data-contrast='high'] {
+  --brand: 45 80 0;
+  --brand-dark: 30 55 0;
+  --brand-light: 230 240 210;
+  --ink: 0 0 0;
+  --ink-muted: 20 20 20;
+  --ink-strong: 0 0 0;
+  --surface-gray: 255 255 255;
+  --line: 0 0 0;
+}
+html[data-contrast='high'] a {
+  text-decoration: underline;
+}
+html[data-contrast='high'] img {
+  filter: contrast(1.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: rgb(var(--surface-canvas));
+  color: rgb(var(--ink));
+  min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(var(--brand));
+  color: white;
+}
+
+@layer components {
+  /* Outer boxed page frame: 84.2% width on desktop (~7.9% #e6e6e6 grey visible on left & right) */
+  .site-frame {
+    @apply mx-auto w-full max-w-frame lg:w-[84.2%];
+  }
+
+  /* Inner content container within the boxed frame (~6.5% left & right inset on desktop) */
+  .site-container {
+    @apply mx-auto w-full px-4 md:px-10 lg:px-[6.5%];
+  }
+
+  /* TU Dortmund inner-page right column (.col-right .frame-inner) text indent */
+  .inner-frame-text {
+    @apply px-4 md:px-10 lg:pl-14 lg:pr-8 xl:pl-20 xl:pr-11;
+  }
+
+  /* TU Dortmund inner-page full-width media frame (.frame-big .frame-inner { padding-left: 0 }) */
+  .inner-frame-media {
+    @apply px-4 md:px-10 lg:px-0;
+  }
+
+  /* TU Dortmund inner-page white content section (.section-background-white) */
+  .inner-section-white {
+    @apply bg-surface py-10 lg:py-12;
+  }
+
+  /* TU Dortmund article lead paragraph (.module-text.intro with 130px bottom rule) */
+  .inner-lead {
+    @apply relative mb-8 pb-6 text-[1.125rem] leading-[1.6] text-ink-strong after:absolute after:bottom-0 after:left-0 after:h-[1px] after:w-[130px] after:bg-[#9e9e9e] lg:text-[1.25rem];
+  }
+
+  /* Uppercase, letter-spaced label above section titles ("GOOD TO KNOW") */
+  .kicker {
+    @apply mb-2 block text-[0.875rem] font-bold uppercase tracking-[0.11em] text-ink-strong;
+  }
+
+  /* Green section titles */
+  .section-title {
+    @apply text-[1.85rem] font-normal leading-[1.2] text-brand lg:text-[2.375rem];
+  }
+
+  /* Primary button: green with darker left edge, arrow on the right */
+  .btn-primary {
+    @apply inline-flex items-center gap-3 border-l-4 border-brand-dark bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark;
+  }
+
+  /* Rich text from the CMS */
+  .prose-site {
+    @apply max-w-none leading-[1.7] text-ink;
+  }
+  .prose-site h2 {
+    @apply mb-4 mt-10 text-2xl font-normal leading-snug text-brand first:mt-0;
+  }
+  .prose-site h3 {
+    @apply mb-3 mt-8 text-xl font-semibold leading-snug text-ink-strong first:mt-0;
+  }
+  .prose-site h4 {
+    @apply mb-2.5 mt-6 font-semibold leading-snug text-ink-strong first:mt-0;
+  }
+  .prose-site p {
+    @apply mb-5;
+  }
+  .prose-site a {
+    @apply text-brand-dark underline decoration-brand underline-offset-2 hover:text-brand;
+  }
+  .prose-site ul {
+    @apply mb-4 list-disc space-y-1 pl-6;
+  }
+  .prose-site ol {
+    @apply mb-4 list-decimal space-y-1 pl-6;
+  }
+  /* Portraits and posters from the old site must not fill the whole column */
+  .prose-site img {
+    @apply my-4 h-auto max-h-[32rem] w-auto max-w-full;
+  }
+  .prose-site table {
+    @apply mb-4 w-full border-collapse text-sm;
+  }
+  .prose-site th,
+  .prose-site td {
+    @apply border border-line px-3 py-2 text-left align-top;
+  }
+  .prose-site th {
+    @apply bg-surface-gray font-semibold;
+  }
+  .prose-site blockquote {
+    @apply my-4 border-l-4 border-brand pl-4 italic;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Article photo slideshow: green line that fills while a photo is shown */
+@keyframes gallery-progress {
+  from { width: 0; }
+  to { width: 100%; }
+}

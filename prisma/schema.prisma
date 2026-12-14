@@ -1,0 +1,334 @@
+// SUZA CMS — database schema (MySQL / MariaDB)
+// Bilingual content uses paired columns: *En (English) and *Sw (Kiswahili).
+// Kiswahili fields are optional; the site falls back to English when empty.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users & access ──────────────────────────────────────────
+
+enum Role {
+  ADMIN // everything, including users and settings
+  EDITOR // create/edit/publish all content
+  AUTHOR // create/edit drafts; publishing needs an editor
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(AUTHOR)
+  active       Boolean   @default(true)
+  // When set, the user may only manage content belonging to this unit (school/centre).
+  unitId       Int?
+  unit         OrgUnit?  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  // Bumped to invalidate all existing sessions (logout everywhere, password change).
+  tokenVersion Int       @default(0)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  posts  Post[]
+  pages  Page[]
+  media  Media[]
+  audits AuditLog[]
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String // e.g. "post.publish", "user.create"
+  entity    String
+  entityId  String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}
+
+// ─── Media library ───────────────────────────────────────────
+
+model Media {
+  id           Int      @id @default(autoincrement())
+  filename     String
+  path         String   @unique // public URL path, e.g. /uploads/2026/10/abc.jpg
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  altEn        String?
+  altSw        String?
+  sourceUrl    String?  @db.VarChar(1024) // original URL when imported from the old site
+  uploadedById Int?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+}
+
+// ─── Organisation (schools, institutes, centres, directorates) ─
+
+enum UnitType {
+  SCHOOL
+  INSTITUTE
+  CENTRE
+  DIRECTORATE
+  OFFICE
+}
+
+model OrgUnit {
+  id           Int       @id @default(autoincrement())
+  type         UnitType
+  slug         String    @unique
+  abbreviation String?
+  nameEn       String
+  nameSw       String?
+  summaryEn    String?   @db.Text
+  summarySw    String?   @db.Text
+  bodyEn       String?   @db.LongText
+  bodySw       String?   @db.LongText
+  imageUrl     String?   @db.VarChar(1024)
+  email        String?
+  phone        String?
+  website      String?
+  sortOrder    Int       @default(0)
+  showOnHome   Boolean   @default(true)
+  parentId     Int?
+  parent       OrgUnit?  @relation("UnitTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children     OrgUnit[] @relation("UnitTree")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  users    User[]
+  pages    Page[]
+  posts    Post[]
+  people   Person[]
+  programs Program[]
+}
+
+// ─── Pages ───────────────────────────────────────────────────
+
+enum Status {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Page {
+  id          Int       @id @default(autoincrement())
+  // Full path without leading slash, e.g. "university/history/about-us"
+  slug        String    @unique @db.VarChar(512)
+  titleEn     String
+  titleSw     String?
+  summaryEn   String?   @db.Text
+  summarySw   String?   @db.Text
+  bodyEn      String?   @db.LongText // sanitized HTML
+  bodySw      String?   @db.LongText
+  heroImage   String?   @db.VarChar(1024)
+  // Ordered list of content blocks (see src/lib/blocks/schema.ts). Rendered after bodyEn/bodySw.
+  blocks      Json?
+  template    String    @default("default") // default | landing | contact
+  status      Status    @default(DRAFT)
+  parentId    Int?
+  parent      Page?     @relation("PageTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Page[]    @relation("PageTree")
+  sortOrder   Int       @default(0)
+  unitId      Int?
+  unit        OrgUnit?  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  authorId    Int?
+  author      User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  legacyUrl   String?   @db.VarChar(1024) // e.g. https://suza.ac.tz/?page_id=6855 (for redirects)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  menuItems MenuItem[]
+
+  @@index([status])
+}
+
+// ─── News, announcements, events ─────────────────────────────
+
+enum PostType {
+  NEWS
+  ANNOUNCEMENT
+}
+
+model Post {
+  id          Int       @id @default(autoincrement())
+  type        PostType
+  slug        String    @unique
+  titleEn     String    @db.VarChar(512)
+  titleSw     String?   @db.VarChar(512)
+  excerptEn   String?   @db.Text
+  excerptSw   String?   @db.Text
+  bodyEn      String?   @db.LongText
+  bodySw      String?   @db.LongText
+  coverImage  String?   @db.VarChar(1024)
+  attachment  String?   @db.VarChar(1024) // e.g. PDF schedule
+  status      Status    @default(DRAFT)
+  featured    Boolean   @default(false)
+  publishedAt DateTime?
+  unitId      Int?
+  unit        OrgUnit?  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  authorId    Int?
+  author      User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  legacyUrl   String?   @db.VarChar(1024)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([type, status, publishedAt])
+}
+
+model Event {
+  id         Int       @id @default(autoincrement())
+  slug       String    @unique
+  titleEn    String    @db.VarChar(512)
+  titleSw    String?   @db.VarChar(512)
+  bodyEn     String?   @db.LongText
+  bodySw     String?   @db.LongText
+  location   String?
+  startsAt   DateTime
+  endsAt     DateTime?
+  allDay     Boolean   @default(false)
+  coverImage String?   @db.VarChar(1024)
+  status     Status    @default(DRAFT)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status, startsAt])
+}
+
+// ─── People & programmes ─────────────────────────────────────
+
+enum PersonGroup {
+  LEADERSHIP // Chancellor, VC, DVCs
+  FORMER_VC
+  STAFF
+}
+
+model Person {
+  id         Int         @id @default(autoincrement())
+  slug       String      @unique
+  name       String
+  title      String? // Prof., Dr., ...
+  positionEn String?
+  positionSw String?
+  bioEn      String?     @db.LongText
+  bioSw      String?     @db.LongText
+  photo      String?     @db.VarChar(1024)
+  email      String?
+  phone      String?
+  group      PersonGroup @default(STAFF)
+  sortOrder  Int         @default(0)
+  unitId     Int?
+  unit       OrgUnit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+enum ProgramLevel {
+  CERTIFICATE
+  DIPLOMA
+  BACHELOR
+  MASTER
+  PHD
+  SHORT_COURSE
+}
+
+model Program {
+  id            Int          @id @default(autoincrement())
+  slug          String       @unique
+  nameEn        String
+  nameSw        String?
+  level         ProgramLevel
+  duration      String? // "3 years"
+  descriptionEn String?      @db.LongText
+  descriptionSw String?      @db.LongText
+  unitId        Int?
+  unit          OrgUnit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  active        Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+// ─── Navigation ──────────────────────────────────────────────
+
+enum MenuLocation {
+  MAIN // mega-menu
+  META // top utility bar (SUZIMS, E-learning, Library...)
+  FOOTER
+  QUICK // quick-access / external resources
+}
+
+model MenuItem {
+  id            Int          @id @default(autoincrement())
+  location      MenuLocation
+  labelEn       String
+  labelSw       String?
+  // Either an internal page or a free URL (internal path or external link).
+  pageId        Int?
+  page          Page?        @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  url           String?      @db.VarChar(1024)
+  newTab        Boolean      @default(false)
+  parentId      Int?
+  parent        MenuItem?    @relation("MenuTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children      MenuItem[]   @relation("MenuTree")
+  sortOrder     Int          @default(0)
+  // MAIN top-level items only: 1 = target-group row (white), 2 = topic row (green)
+  navRow        Int          @default(2)
+  // Mega-menu teaser (top-level MAIN items only)
+  teaserImage   String?      @db.VarChar(1024)
+  teaserTitleEn String?
+  teaserTitleSw String?
+  teaserTextEn  String?      @db.Text
+  teaserTextSw  String?      @db.Text
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([location, parentId, sortOrder])
+}
+
+// ─── Homepage teasers / sliders ──────────────────────────────
+
+model Teaser {
+  id          Int      @id @default(autoincrement())
+  placement   String // "home.hero" | "home.topics" | "home.services"
+  titleEn     String
+  titleSw     String?
+  textEn      String?  @db.Text
+  textSw      String?  @db.Text
+  image       String?  @db.VarChar(1024)
+  linkUrl     String?  @db.VarChar(1024)
+  linkLabelEn String?
+  linkLabelSw String?
+  sortOrder   Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([placement, active, sortOrder])
+}
+
+// ─── Site settings (contacts, socials, stats...) ─────────────
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ─── Legacy redirects (old ?page_id=... URLs → new paths) ────
+
+model Redirect {
+  id        Int      @id @default(autoincrement())
+  from      String   @unique @db.VarChar(512)
+  to        String   @db.VarChar(1024)
+  permanent Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
