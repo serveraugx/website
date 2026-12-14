@@ -39,6 +39,24 @@ export async function GET(_req: Request, { params }: { params: { path: string[] 
       },
     });
   } catch {
+    // Fallback for legacy WordPress media not committed to public/uploads/legacy/
+    if (params.path[0] === 'legacy' && params.path.length > 1) {
+      const remotePath = params.path.slice(1).map((p) => encodeURIComponent(decodeURIComponent(p))).join('/');
+      try {
+        const upstream = await fetch(`https://suza.ac.tz/wp-content/uploads/${remotePath}`);
+        if (upstream.ok && upstream.body) {
+          return new Response(upstream.body, {
+            headers: {
+              'Content-Type': upstream.headers.get('content-type') || type,
+              'Cache-Control': 'public, max-age=86400',
+              'X-Content-Type-Options': 'nosniff',
+            },
+          });
+        }
+      } catch {
+        // fall through to 404
+      }
+    }
     return new Response('Not found', { status: 404 });
   }
 }
