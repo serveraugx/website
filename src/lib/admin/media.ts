@@ -117,8 +117,8 @@ export async function mediaUsage(filePath: string) {
     db.orgUnit.count({ where: { OR: [{ bodyEn: like }, { imageUrl: filePath }] } }),
     db.person.count({ where: { OR: [{ bioEn: like }, { photo: filePath }] } }),
     db.menuItem.count({ where: { OR: [{ url: filePath }, { teaserImage: filePath }] } }),
-    db.$queryRaw<{ n: bigint }[]>`SELECT COUNT(*) AS n FROM Page WHERE JSON_SEARCH(blocks, 'one', ${filePath}) IS NOT NULL
-      UNION ALL SELECT COUNT(*) FROM Setting WHERE JSON_SEARCH(value, 'one', ${filePath}) IS NOT NULL`,
+    db.$queryRaw<{ n: bigint }[]>`SELECT COUNT(*) AS n FROM "Page" WHERE CAST("blocks" AS TEXT) LIKE ${'%' + filePath + '%'}
+      UNION ALL SELECT COUNT(*) FROM "Setting" WHERE CAST("value" AS TEXT) LIKE ${'%' + filePath + '%'}`,
   ]);
   const json = settings.reduce((n, r) => n + Number(r.n), 0);
   return pages + posts + events + units + people + menus + json;

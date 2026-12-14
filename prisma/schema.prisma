@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -90,8 +90,8 @@ model OrgUnit {
   nameSw       String?
   summaryEn    String?   @db.Text
   summarySw    String?   @db.Text
-  bodyEn       String?   @db.LongText
-  bodySw       String?   @db.LongText
+  bodyEn       String?   @db.Text
+  bodySw       String?   @db.Text
   imageUrl     String?   @db.VarChar(1024)
   email        String?
   phone        String?
@@ -127,8 +127,8 @@ model Page {
   titleSw     String?
   summaryEn   String?   @db.Text
   summarySw   String?   @db.Text
-  bodyEn      String?   @db.LongText // sanitized HTML
-  bodySw      String?   @db.LongText
+  bodyEn      String?   @db.Text // sanitized HTML
+  bodySw      String?   @db.Text
   heroImage   String?   @db.VarChar(1024)
   // Ordered list of content blocks (see src/lib/blocks/schema.ts). Rendered after bodyEn/bodySw.
   blocks      Json?
@@ -167,8 +167,8 @@ model Post {
   titleSw     String?   @db.VarChar(512)
   excerptEn   String?   @db.Text
   excerptSw   String?   @db.Text
-  bodyEn      String?   @db.LongText
-  bodySw      String?   @db.LongText
+  bodyEn      String?   @db.Text
+  bodySw      String?   @db.Text
   coverImage  String?   @db.VarChar(1024)
   attachment  String?   @db.VarChar(1024) // e.g. PDF schedule
   status      Status    @default(DRAFT)
@@ -190,8 +190,8 @@ model Event {
   slug       String    @unique
   titleEn    String    @db.VarChar(512)
   titleSw    String?   @db.VarChar(512)
-  bodyEn     String?   @db.LongText
-  bodySw     String?   @db.LongText
+  bodyEn     String?   @db.Text
+  bodySw     String?   @db.Text
   location   String?
   startsAt   DateTime
   endsAt     DateTime?
@@ -219,8 +219,8 @@ model Person {
   title      String? // Prof., Dr., ...
   positionEn String?
   positionSw String?
-  bioEn      String?     @db.LongText
-  bioSw      String?     @db.LongText
+  bioEn      String?     @db.Text
+  bioSw      String?     @db.Text
   photo      String?     @db.VarChar(1024)
   email      String?
   phone      String?
@@ -248,8 +248,8 @@ model Program {
   nameSw        String?
   level         ProgramLevel
   duration      String? // "3 years"
-  descriptionEn String?      @db.LongText
-  descriptionSw String?      @db.LongText
+  descriptionEn String?      @db.Text
+  descriptionSw String?      @db.Text
   unitId        Int?
   unit          OrgUnit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
   active        Boolean      @default(true)
