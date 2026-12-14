@@ -28,10 +28,16 @@ const nextConfig = {
   },
 
   async rewrites() {
-    return [
-      // Files linked from the old WordPress site keep working after the migration.
-      { source: '/wp-content/uploads/:path*', destination: '/uploads/legacy/:path*' },
-    ];
+    return {
+      beforeFiles: [
+        // Files linked from the old WordPress site keep working after the migration.
+        { source: '/wp-content/uploads/:path*', destination: '/uploads/legacy/:path*' },
+      ],
+      fallback: [
+        // Any legacy file not committed to public/uploads/legacy/ is served from suza.ac.tz.
+        { source: '/uploads/legacy/:path*', destination: 'https://suza.ac.tz/wp-content/uploads/:path*' },
+      ],
+    };
   },
 
   // HTTP security headers
